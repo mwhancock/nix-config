@@ -39,6 +39,35 @@
     permittedInsecurePackages = [ "python3.14-pybars3-0.9.7" ];
   };
 
+  # ---------------------------------------------------------------------------
+  # IntelliJ IDEA is jetbrains.idea, NOT intellij-idea-oss.
+  #
+  # intellij-idea-oss was tried and does not work on this pin. Two separate
+  # reasons, both of which cost a long build to find out:
+  #
+  #   1. It is marked insecure (NIXPKGS-2026-2269, multiple known
+  #      vulnerabilities in 2025.3.4). nixpkgs has stopped updating the package
+  #      and says so in its own error message. The default handler REFUSES to
+  #      evaluate it, which takes the whole system closure down with it.
+  #
+  #   2. It is a SOURCE build, and it does not compile. Its own
+  #      verify_class_file_versions step rejects the Java 8 class files in the
+  #      bundled Groovy jars, and once that step is skipped the Kotlin
+  #      compilation fails with "Opt-in requirement marker
+  #      org.jetbrains.kotlin.analysis.api.KaIdeApi is unresolved" -- the build
+  #      scripts need Kotlin 2.2.x and this pin ships 2.4.21, which no longer
+  #      carries those analysis-API markers.
+  #
+  # jetbrains.idea is IDEA 2026.2.4, the unified free distribution JetBrains
+  # published after discontinuing the separate Community build. It is a
+  # prebuilt binary rather than a source build, it is not marked insecure, it
+  # is on the binary cache, and nixpkgs keeps it current.
+  #
+  # So nothing special is needed for it: no insecure permission, no build-step
+  # skip, no Kotlin pin. If intellij-idea-oss is ever added back, expect all
+  # three problems to return.
+  # ---------------------------------------------------------------------------
+
   nixpkgs.overlays = [
     (
       final: prev:
