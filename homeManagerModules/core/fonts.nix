@@ -77,6 +77,15 @@ let
     lato
     merriweather
     hack-font
+    # Anaheim and Zen Dots. Registered with fontconfig by the system-level
+    # fonts.packages list in modules/packages/default.nix; mirrored here so
+    # OnlyOffice sees them too, since it walks directories and ignores
+    # fontconfig entirely.
+    #
+    # This is a local package rather than pkgs.google-fonts: that one is 2.3GB
+    # for the whole Google Fonts catalogue and carries its own emoji fonts.
+    # See modules/packages/anaheim-zendots-fonts.nix.
+    (pkgs.callPackage ../../modules/packages/anaheim-zendots-fonts.nix { })
   ];
 
   storePaths = map toString fontPackages;

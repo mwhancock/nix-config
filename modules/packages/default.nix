@@ -21,6 +21,12 @@ let
   lumineCapture = pkgs.callPackage ./lumine-capture.nix {
     lumine-capture = inputs.lumine-capture;
   };
+
+  # Anaheim and Zen Dots, from Google Fonts. Not in nixpkgs by name, and the
+  # google-fonts package that does carry them is 2.3GB and ships its own emoji
+  # fonts, which shadows the system's working Noto Color Emoji. See the file
+  # for the full reasoning.
+  anaheimZendotsFonts = pkgs.callPackage ./anaheim-zendots-fonts.nix { };
 in
 
 {
@@ -442,6 +448,9 @@ in
     merriweather
     # One more mono, on the other side of DejaVu Sans Mono from Hack.
     hack-font
+    # Anaheim and Zen Dots, both from Google Fonts. Two families, ~150KB, and
+    # deliberately not the google-fonts package -- see anaheim-zendots-fonts.nix.
+    anaheimZendotsFonts
   ];
 
   # ---------------------------------------------------------------------------

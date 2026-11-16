@@ -163,6 +163,7 @@
     affine  #@pkg affine
     mpremote  #@pkg mpremote
     opencode-desktop  #@pkg opencode-desktop
+    intellij-idea-oss  #@pkg intellij-idea-oss
   ];  #@pkgs-end
 }
 
