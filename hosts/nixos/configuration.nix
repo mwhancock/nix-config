@@ -114,7 +114,11 @@
   # and nvim integrations, and the live system already had it enabled.
   programs.nixarchy.localAi = {
     enable = true;
-    contextWindow = 65536;
+    # 32768, not 65536: this env value overrides a model's own num_ctx, and the
+    # 27B at 64k needs ~26 GB (17 GB weights + ~9 GB q8_0 KV cache) against
+    # 23 GiB available. It also has to hold PLAN.md (~10k tokens) plus the
+    # conversation. 32k leaves room for a full tutoring session on the 9B.
+    contextWindow = 32768;
     acceleration = "vulkan";
   };
 
