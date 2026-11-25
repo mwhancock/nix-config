@@ -162,10 +162,17 @@
         #
         # Apply the upstream fix, mhx/dwarfs#391, which joins the thread
         # first and rethrows afterwards. NixOS/nixpkgs#585413, fixed by
-        # NixOS/nixpkgs#586760 (still open at the time of writing). Match on
-        # the patch name so a pin that already has it is left alone.
+        # NixOS/nixpkgs#586760 (still open at the time of writing).
+        #
+        # 0.15.10 carries the fix in its own source, so matching on the patch
+        # name no longer detects a pin that has it: there is no patch to find,
+        # and applying ours to a tree that already contains the change fails
+        # with "Reversed (or previously applied) patch detected" and ignores
+        # all three hunks. Gate on the version instead -- 0.15.10 is the first
+        # release with the fix, and 0.15.8, the pin this workaround was written
+        # for, still needs it.
         dwarfs = prev.dwarfs.overrideAttrs (old:
-          lib.optionalAttrs (!(builtins.any (p: (p.name or "") == "dwarfs-libarchive-3.8.10-fix.patch") (old.patches or [ ]))) {
+          lib.optionalAttrs (lib.versionOlder old.version "0.15.10") {
             patches = (old.patches or [ ]) ++ [
               (prev.fetchpatch {
                 name = "dwarfs-libarchive-3.8.10-fix.patch";
