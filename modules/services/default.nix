@@ -5,6 +5,8 @@
 { config, lib, pkgs, ... }:
 
 {
+  imports = [ ./home-assistant.nix ];
+
   # Kept. NOTE the group addition is additive to the base list in
   # hosts/nixos/configuration.nix; NixOS merges list options, so this does not
   # replace it. docker and kvm are for WinApps.
