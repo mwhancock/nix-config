@@ -117,6 +117,36 @@ for f in "$tmpdir"/diagram-*.mmd; do
 done
 shopt -u nullglob
 
+# Images the document references itself -- images/photo.jpeg, diagrams/flow.svg
+# -- are not in the temp dir, and pandoc runs from here. Typst resolves image
+# paths against its root, which is the working directory, so a relative
+# reference is looked for at $tmpdir/images/... and aborts the build with
+# "file not found"; rebasing it to an absolute path does not help, because
+# Typst joins those to its root as well. Copy the referenced files in,
+# preserving their relative layout. The diagram-NN.* files written above are
+# already here and are skipped.
+#
+# Only awk and coreutils are used: gnugrep and gnused are not runtimeInputs, so
+# grep and sed will not necessarily be on PATH inside the wrapper.
+srcdir=$(dirname "$input")
+awk '
+  {
+    line = $0
+    while (match(line, /\]\([^)]+\)/)) {
+      ref = substr(line, RSTART + 2, RLENGTH - 3)
+      line = substr(line, RSTART + RLENGTH)
+      sub(/[ \t].*$/, "", ref)
+      if (ref == "" || ref ~ /^(https?|data):/ || ref ~ /^\// || ref ~ /^diagram-/) continue
+      print ref
+    }
+  }
+' "$processed" | sort -u | while IFS= read -r ref; do
+  if [ -f "$srcdir/$ref" ]; then
+    mkdir -p "$tmpdir/$(dirname "$ref")"
+    cp -f "$srcdir/$ref" "$tmpdir/$ref"
+  fi
+done
+
 pandoc_args=(
   processed.md
   -o "$output"
