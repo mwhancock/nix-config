@@ -1427,4 +1427,99 @@ in
     startupNotify = true;
     settings.StartupWMClass = "Odoo";
   };
+
+  # ---------------------------------------------------------------------------
+  # AppImage updates, installed unattended.
+  #
+  # GearLever already knows how to update these -- every AppImage it manages
+  # carries its own update information, and `gearlever --update` reads it,
+  # downloads the new release and replaces the file in place. What it does not
+  # do on its own is install anything: the "Check updates on system startup"
+  # preference (fetch-updates-in-background, set in ~/.config/gearlever.conf)
+  # only raises a desktop notification. This timer is the missing half -- it
+  # runs the update command on a schedule, so a new release is picked up
+  # without a click.
+  #
+  # --all rather than a single path: this updates every AppImage GearLever
+  # manages, not just SolidCraft. --yes skips the confirmation prompt that
+  # `gearlever --update` otherwise waits for, which is what makes it usable
+  # from a unit with no one at the keyboard.
+  #
+  # ${pkgs.gearlever} is the system build. Home Manager runs with
+  # useGlobalPkgs = true (flake.nix), so this is the same derivation, with the
+  # makeWrapper fix from modules/packages/nixpkgs-pin-fixes.nix already applied
+  # -- writing it this way keeps the unit store-pure instead of naming
+  # /run/current-system/sw/bin by hand.
+  #
+  # oneshot, because a timer firing is the whole lifecycle. The 90s default
+  # start timeout is not enough for several app downloads at once, so it is
+  # raised; a stuck download is still bounded rather than left running.
+  #
+  # Daily, with a randomised delay so the check does not land at the same
+  # instant every day. Persistent so a day the machine was off is not skipped
+  # -- the missed run happens at the next login instead. Verified to run
+  # headless: `gearlever --list-installed` and --update work with DISPLAY and
+  # WAYLAND_DISPLAY unset, so the timer does not have to wait for a session.
+  systemd.user.services.gearlever-update = {
+    Unit.Description = "Install available AppImage updates via GearLever";
+
+    Service = {
+      Type = "oneshot";
+      ExecStart = "${pkgs.gearlever}/bin/gearlever --update --all --yes";
+      TimeoutStartSec = "1h";
+    };
+  };
+
+  systemd.user.timers.gearlever-update = {
+    Unit.Description = "Daily unattended AppImage updates via GearLever";
+
+    Timer = {
+      OnCalendar = "daily";
+      Persistent = true;
+      RandomizedDelaySec = "1h";
+    };
+
+    Install.WantedBy = [ "timers.target" ];
+  };
+
+  # ---------------------------------------------------------------------------
+  # SolidCraft: keep exactly one working launcher.
+  #
+  # SolidCraft integrates itself on every start -- it rewrites
+  # io.tangencylabs.solidcraft.desktop (and the solidcraft:// handler) to point
+  # at the AppImage it is running from, and drops any NoDisplay key it finds.
+  # Its self-updater also writes the new release under a version-suffixed name,
+  # so those entries go stale the moment it updates: the launcher then names a
+  # file that no longer exists.
+  #
+  # ~/.local/bin/solidcraft-launch is the fix. It resolves the newest
+  # ~/Applications/solidcraft-*.AppImage at call time, and the stable,
+  # non-app-managed entry ~/.local/share/applications/solidcraft.desktop runs
+  # it, so there is always a launcher that works. solidcraft-cli is pointed at
+  # the same wrapper for the same reason.
+  #
+  # The watcher below keeps the app's own, self-generated entry out of the menu
+  # so the stable entry is the only SolidCraft row. It cannot be done by editing
+  # that file once -- the app rewrites it (without NoDisplay) on each start -- so
+  # a path unit re-adds the key whenever the file changes. Harmless if the app
+  # ever stops generating the entry: the unit then finds no file and does
+  # nothing.
+  systemd.user.services.solidcraft-hide-generated-entry = {
+    Unit.Description = "Hide SolidCraft's self-generated launcher entry";
+    Service = {
+      Type = "oneshot";
+      ExecStart = "${pkgs.writeShellScript "solidcraft-hide-generated-entry" ''
+        f="$HOME/.local/share/applications/io.tangencylabs.solidcraft.desktop"
+        [ -f "$f" ] || exit 0
+        grep -qx 'NoDisplay=true' "$f" && exit 0
+        printf '\nNoDisplay=true\n' >> "$f"
+      ''}";
+    };
+  };
+
+  systemd.user.paths.solidcraft-hide-generated-entry = {
+    Unit.Description = "Watch SolidCraft's self-generated launcher entry";
+    Path.PathModified = "%h/.local/share/applications/io.tangencylabs.solidcraft.desktop";
+    Install.WantedBy = [ "paths.target" ];
+  };
 }
