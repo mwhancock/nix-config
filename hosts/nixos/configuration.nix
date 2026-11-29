@@ -168,6 +168,20 @@ services.ollama.environmentVariables.OLLAMA_KEEP_ALIVE = lib.mkForce "1h";
   # hosts/mfv3 did with initialPassword = "1234", reset it to something public.
   # services/openssh keeps the machine reachable either way.
 
+  # Bluetooth LE mice lose their bond across suspend/wake: the USB controller
+  # is reset on resume (kernel 7.3). Keep it from autosuspending, tolerate
+  # re-pairing, and power-cycle it after resume.
+  boot.extraModprobeConfig = "options btusb enable_autosuspend=0";
+  hardware.bluetooth.settings = {
+    General.JustWorksRepairing = "always";
+    General.FastConnectable = true;
+  };
+  powerManagement.resumeCommands = ''
+    ${pkgs.util-linux}/bin/rfkill block bluetooth
+    sleep 1
+    ${pkgs.util-linux}/bin/rfkill unblock bluetooth
+  '';
+
   # stateVersion is the live system's 26.05. hosts/mfv3 said 25.11, which is a
   # DOWNGRADE -- NixOS uses this to decide which migrations still apply, and
   # moving it backwards is never safe.
