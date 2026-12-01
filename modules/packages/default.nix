@@ -381,6 +381,15 @@ in
     wget
     jetbrains-mono
 
+    # Terminal editors/tools that are not in nixpkgs, built from source from
+    # their own files in this directory:
+    #   dawn    distraction-free markdown writing environment
+    #   dbterm  keyboard-first database workbench
+    # (Note: nixpkgs has an unrelated `dawn` -- a PostScript processor -- so
+    # the callPackage form is deliberate rather than a bare `dawn`.)
+    (callPackage ./dawn.nix { })
+    (callPackage ./dbterm.nix { })
+
     # From the live system's own packages list in /etc/nixos.
     neovim
     curl
