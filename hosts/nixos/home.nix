@@ -57,8 +57,13 @@ in
   # builds its font list by walking directories and ignoring fontconfig, so this
   # file is the only thing that makes Inter and the rest of the list appear in
   # it. Nothing else in homeManagerModules/ is needed for that.
+  #
+  # scripts/phpLive.nix is imported the same way, for the same reason: a
+  # home.packages entry only takes effect when a file is imported, and
+  # default.nix above does not import it (or anything else).
   imports = [
     ../../homeManagerModules/core/fonts.nix
+    ../../homeManagerModules/scripts/phpLive.nix
   ];
 
   # ---------------------------------------------------- Bambu network plugin
